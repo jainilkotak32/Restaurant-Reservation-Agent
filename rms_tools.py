@@ -7,6 +7,7 @@ import data_utils
 
 RESTAURANT_NAME = "Foodie Spot"
 RESTAURANT_DATA = data_utils.generate_dummy_restaurant_data()
+RESERVATION_LOCATION_MAP = {}
 
 def validate_reservation_details(
     location: Optional[str] = None,
@@ -170,11 +171,19 @@ def get_restaurant_availability(location: str, date_str: str,
             available_slots.append(slot_time)
 
     if available_slots:
-        if time_str in available_slots:
-            return{
-                "status": "success",
-                "info": "Given time slot is available."
-            }
+        if time_str:
+            if time_str in available_slots:
+                return{
+                    "status": "success",
+                    "info": "Given time slot is available."
+                }
+            else:
+                available_slots_sorted = sorted(available_slots, key=lambda avl_time_str: abs(datetime.strptime(time_str, "%H:%M") - datetime.strptime(avl_time_str, "%H:%M")))
+                return{
+                    "status": "failure",
+                    "info": (f"Requested time {time_str} is no longer available for {party_size} people on {date_str}.",
+                             f"Available slots are: {','.join(available_slots_sorted)}")
+                }
         return {
             "status": "success",
             "available_times": sorted(available_slots)
@@ -200,8 +209,8 @@ def make_reservation(location: str, date_str: str, time_str: str,
         time_str: The desired time (HH:MM).
         party_size: Number of people.
         customer_name: Name of the person booking.
-        customer_phone_number: Phone number of the customer.
-        customer_email: E-mail id of the customer.
+        customer_phone_number: Phone number of the person booking.
+        customer_email: E-mail id of the person booking.
     Returns:
         A dictionary with reservation details if successful, or an error message.
     """
@@ -251,7 +260,6 @@ def make_reservation(location: str, date_str: str, time_str: str,
 
     # Check if time is a reservable slot
     if time_str not in location_data["reservable_slots"]:
-        print(location_data["reservable_slots"])
         return {
             "status":
             "error",
@@ -260,18 +268,12 @@ def make_reservation(location: str, date_str: str, time_str: str,
         }
 
     # Final availability check before booking (redundant with LLM's call, but for robustness)
-    availability = get_restaurant_availability(location, date_str, party_size)
-    if availability["status"] != "success" or time_str not in availability.get(
-            "available_times", []):
-        available_time_slots = availability.get("available_times", [])
-        available_time_slots = sorted(available_time_slots, key=lambda avl_time_str: abs(datetime.strptime(time_str, "%H:%M") - datetime.strptime(avl_time_str, "%H:%M")))
-        print(available_time_slots)
+    availability = get_restaurant_availability(location, date_str, party_size, time_str)
+    if availability["status"] != "success":
         return {
             "status":
             "error",
-            "message":
-            (f"Requested time {time_str} is no longer available for {party_size} people on {date_str}.",
-             f"Available slots are: {','.join(available_time_slots)}")
+            "message": availability["info"]
         }
 
     confirmation_id = data_utils._generate_confirmation_id()
@@ -290,6 +292,7 @@ def make_reservation(location: str, date_str: str, time_str: str,
         "location":
         location  # Keep location in the reservation for easy lookup
     })
+    RESERVATION_LOCATION_MAP[confirmation_id] = location
 
     return {
         "status": "success",
@@ -307,26 +310,26 @@ def make_reservation(location: str, date_str: str, time_str: str,
 
 def find_reservation(confirmation_id: Optional[str] = None) -> Dict[str, Any]:
     """
-    Finds a reservation by confirmation ID or customer details.
+    Finds a reservation by confirmation ID.
     Args:
         confirmation_id: The unique ID of the reservation.
     Returns:
         A dictionary with reservation details if found, or an error message.
     """
     # Iterate directly through locations in RESTAURANT_DATA
-    customer_reservations = []
-    for loc_name, loc_data in RESTAURANT_DATA.items():
-        for date_str, reservations_list in loc_data["reservations"].items():
-            for res in reservations_list:
-                if confirmation_id and res.get(
-                        "reservation_id") == confirmation_id:
-                    return {
-                        "status": "success",
-                        "reservation": res,
-                        "restaurant_name": RESTAURANT_NAME,
-                        "location": loc_name,
-                        "date": date_str
-                    }                   
+    loc_name = RESERVATION_LOCATION_MAP[confirmation_id]
+    loc_data = RESTAURANT_DATA[loc_name]
+    for date_str, reservations_list in loc_data["reservations"].items():
+        for res in reservations_list:
+            if confirmation_id and res.get(
+                    "reservation_id") == confirmation_id:
+                return {
+                    "status": "success",
+                    "reservation": res,
+                    "restaurant_name": RESTAURANT_NAME,
+                    "location": loc_name,
+                    "date": date_str
+                }                   
     return {
         "status": "not_found",
         "message": "Reservation not found with the provided details."
@@ -347,22 +350,23 @@ def cancel_reservation(confirmation_id: str) -> Dict[str, Any]:
             "message": "Confirmation ID is required to cancel a reservation."
         }
 
-    for loc_name, loc_data in RESTAURANT_DATA.items(
-    ):  # Iterate directly through locations
-        for date_str, reservations_list in loc_data["reservations"].items():
-            for i in range(len(reservations_list) - 1, -1, -1):
-                res = reservations_list[i]
-                if res.get("reservation_id") == confirmation_id:
-                    del loc_data["reservations"][date_str][i]
-                    if not loc_data["reservations"][
-                            date_str]:  # If no reservations left for the date
-                        del loc_data["reservations"][date_str]
-                    return {
-                        "status":
-                        "success",
-                        "message":
-                        f"Reservation {confirmation_id} cancelled successfully."
-                    }
+    loc_name = RESERVATION_LOCATION_MAP[confirmation_id]
+    loc_data = RESTAURANT_DATA[loc_name]
+    for date_str, reservations_list in loc_data["reservations"].items():
+        for i in range(len(reservations_list) - 1, -1, -1):
+            res = reservations_list[i]
+            if res.get("reservation_id") == confirmation_id:
+                del loc_data["reservations"][date_str][i]
+                if not loc_data["reservations"][
+                        date_str]:  # If no reservations left for the date
+                    del loc_data["reservations"][date_str]
+                RESERVATION_LOCATION_MAP.pop(confirmation_id)
+                return {
+                    "status":
+                    "success",
+                    "message":
+                    f"Reservation {confirmation_id} cancelled successfully."
+                }
     return {
         "status": "not_found",
         "message": f"Reservation {confirmation_id} not found to cancel."
@@ -371,6 +375,7 @@ def cancel_reservation(confirmation_id: str) -> Dict[str, Any]:
 
 def modify_reservation(
         confirmation_id: str,
+        new_location: Optional[str] = None,
         new_date_str: Optional[str] = None,
         new_time_str: Optional[str] = None,
         new_party_size: Optional[int] = None,
@@ -382,6 +387,7 @@ def modify_reservation(
     and updates specified fields.
     Args:
         confirmation_id: The ID of the reservation to modify.
+        new_location: Optional new location.
         new_date_str: Optional new date (YYYY-MM-DD).
         new_time_str: Optional new time (HH:MM).
         new_party_size: Optional new number of people.
@@ -408,6 +414,12 @@ def modify_reservation(
     old_res = find_res_result["reservation"]
     location = find_res_result[
         "location"]  # Already in old_res, but for clarity
+    if new_location:
+        if not new_location in RESTAURANT_DATA:
+            return {
+                "status": "error",
+                "message": f"New location not valid. Available locations are {','.join(RESTAURANT_DATA.keys())}"
+            }
     if new_customer_phone_number or new_customer_email:
         if not (data_utils._is_valid_phone(new_customer_phone_number)
                 or
@@ -439,33 +451,22 @@ def modify_reservation(
             "message": "New party size must be a positive integer."
         }
 
+    proposed_location = new_location if new_location else old_res["location"]
     proposed_date = new_date_str if new_date_str else old_res["date"]
     proposed_time = new_time_str if new_time_str else old_res["time"]
     proposed_party_size = new_party_size if new_party_size is not None else old_res[
         "party_size"]
 
     # Temporarily remove the old reservation to check availability correctly
-    temp_removed = None
-    if old_res["date"] in RESTAURANT_DATA[location]["reservations"]:
-        for i, r in enumerate(
-                RESTAURANT_DATA[location]["reservations"][old_res["date"]]):
-            if r.get("reservation_id") == confirmation_id:
-                temp_removed = RESTAURANT_DATA[location]["reservations"][
-                    old_res["date"]].pop(i)
-                break
+    cancel_reservation(confirmation_id=confirmation_id)
 
     availability_check = get_restaurant_availability(location, proposed_date,
-                                                     proposed_party_size)
+                                                     proposed_party_size, proposed_time)
 
     if availability_check[
-            "status"] != "success" or proposed_time not in availability_check.get(
-                "available_times", []):
+            "status"] != "success":
         # If modification fails, re-add the original reservation
-        if temp_removed:
-            RESTAURANT_DATA[location]["reservations"][old_res["date"]].append(
-                temp_removed)
-            if not RESTAURANT_DATA[location]["reservations"][old_res["date"]]:
-                RESTAURANT_DATA[location]["reservations"][old_res["date"]] = []
+        _ = make_reservation(**old_res)
         return {
             "status":
             "error",
@@ -474,6 +475,8 @@ def modify_reservation(
         }
 
     updated_res = old_res.copy()
+    updated_res.pop("reservation_id")
+    if new_location: updated_res["location"] = new_location
     if new_date_str: updated_res["date"] = new_date_str
     if new_time_str: updated_res["time"] = new_time_str
     if new_party_size is not None: updated_res["party_size"] = new_party_size
@@ -483,11 +486,7 @@ def modify_reservation(
 
 
     # Add the updated reservation
-    if proposed_date not in RESTAURANT_DATA[location]["reservations"]:
-        RESTAURANT_DATA[location]["reservations"][proposed_date] = []
-
-    RESTAURANT_DATA[location]["reservations"][proposed_date].append(
-        updated_res)
+    _ = make_reservation(**updated_res)
 
     return {
         "status": "success",
@@ -521,23 +520,21 @@ def get_all_locations() -> Dict[str, List[Dict[str, str]]]:
 
 def recommend_location_by_preferences(
         cuisine: Optional[str] = None,
-        theme: Optional[str] = None,
-        location_area: Optional[str] = None) -> Dict[str, Any]:
+        theme: Optional[str] = None) -> Dict[str, Any]:
     """
-    Recommends restaurant locations based on customer preferences for cuisine, theme, or a specific area.
+    Recommends restaurant locations based on customer preferences for cuisine or theme.
     Args:
         cuisine: Optional. The desired cuisine type.
         theme: Optional. The desired restaurant theme.
-        location_area: Optional. The specific area in Pune (e.g., "Koregaon Park").
     Returns:
         A dictionary with a list of matching locations and their details, or a 'not_found' message.
     """
-    if not (cuisine or theme or location_area):
+    if not (cuisine or theme):
         return {
             "status":
             "error",
             "message":
-            "Please provide at least one preference: cuisine, theme, or location area to get recommendations for restaurant."
+            "Please provide at least one preference: cuisine or theme to get recommendations for restaurant."
         }
 
     matching_locations = []
@@ -547,11 +544,8 @@ def recommend_location_by_preferences(
             "cuisine", "").lower() == cuisine.lower())
         matches_theme = (theme is None) or (details.get("theme", "").lower()
                                             == theme.lower())
-        matches_location_area = (location_area
-                                 is None) or (loc_name.lower()
-                                              == location_area.lower())
 
-        if matches_cuisine and matches_theme and matches_location_area:
+        if matches_cuisine and matches_theme:
             matching_locations.append({
                 "location": loc_name,
                 "cuisine": details.get("cuisine"),
@@ -564,7 +558,6 @@ def recommend_location_by_preferences(
         return {"status": "success", "recommendations": matching_locations}
     else:
         criteria = []
-        if location_area: criteria.append(f"area: {location_area}")
         if cuisine: criteria.append(f"cuisine: {cuisine}")
         if theme: criteria.append(f"theme: {theme}")
         return {

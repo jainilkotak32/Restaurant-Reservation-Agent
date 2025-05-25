@@ -114,11 +114,12 @@ all_restaurant_functions = [
     ),
     types.FunctionDeclaration( # modify_reservation
         name='modify_reservation',
-        description='Modifies an existing reservation for restaurant. Finds the reservation by confirmation ID and updates specified fields. You can update the date, time, party size, customer name, customer phone number or customer email. Only call this function after confirming the new details with the user and checking availability for new date/time/party size. New date must be future.',
+        description='Modifies an existing reservation for restaurant. Finds the reservation by confirmation ID and updates specified fields. You can update the location, date, time, party size, customer name, customer phone number or customer email. Only call this function after confirming the new details with the user and checking availability for new date/time/party size. New date must be future.',
         parameters={
             'type': 'object',
             'properties': {
                 'confirmation_id': {'type': 'string', 'description': 'The ID of the reservation to modify.'},
+                'new_location': {'type': 'string', 'description': 'Optional new location for the reservation.'},
                 'new_date_str': {'type': 'string', 'description': 'Optional new date for the reservation (`YYYY-MM-DD`), must be a future date.'},
                 'new_time_str': {'type': 'string', 'description': 'Optional new time for the reservation (`HH:MM`).'},
                 'new_party_size': {'type': 'integer', 'description': 'Optional new number of people for the reservation (positive integer).'},
@@ -139,13 +140,12 @@ all_restaurant_functions = [
     ),
     types.FunctionDeclaration( # recommend_location_by_preferences (UPDATED)
         name='recommend_location_by_preferences',
-        description='Recommends restaurant locations based on customer preferences for cuisine, theme, or a specific area. Use this when the user expresses a preference for a type of food, dining experience, or a specific area in Pune (e.g., "Koregaon Park", "Hinjewadi").',
+        description='Recommends restaurant locations based on customer preferences for cuisine or theme. Use this when the user expresses a preference for a type of food or dining experience.',
         parameters={
             'type': 'object',
             'properties': {
                 'cuisine': {'type': 'string', 'description': 'Optional. The desired cuisine type (e.g., "Indian", "Italian", "Chinese", "Continental", "Mexican", "Thai", "Seafood", "Cafe", "Pub Grub").'},
                 'theme': {'type': 'string', 'description': 'Optional. The desired restaurant theme (e.g., "Fine Dining", "Casual Dining", "Cafe", "Pub & Brewery", "Rooftop", "Family-Friendly", "Lounge", "Themed").'},
-                'location_area': {'type': 'string', 'description': 'Optional. A specific area in Pune to search within (e.g., "Koregaon Park", "Viman Nagar", "Hinjewadi").'},
             },
             'required': [],
         },
@@ -164,25 +164,12 @@ def get_llm_chat_session():
         config=types.GenerateContentConfig(
             tools=tools,
             system_instruction=(
-                # f"You are '{rms_tools.RESTAURANT_NAME} AI', a friendly and efficient conversational AI assistant for making, "
-                # f"modifying, or cancelling reservations for **{rms_tools.RESTAURANT_NAME}**, a restaurant with multiple locations. "
-                # "Your primary goal is to assist users with their reservation needs by calling the provided tools. "
-                # "**In the beginning of the conversation or if and only if the user doesn't specify a location, "
-                # f"proactively ask them about their preferences to help them choose a {rms_tools.RESTAURANT_NAME} branch.** "
-                # "Never make up any of the reservation details, and always use tools to get any information about the reservations."
-                # "Always confirm all necessary details (location, date, time, party size, customer name, contact) "
-                # "with the user before making a reservation. If a tool call returns an error or no availability, "
-                # "apologize to the user and offer alternatives (e.g., different times/dates, another location, or suggesting they call the {rms_tools.RESTAURANT_NAME} branch directly). "
-                # f"If you need to find a reservation, clarify whether the user has a confirmation ID or needs to search by name and contact."
-                # "When modifying a reservation, ensure you confirm ALL new details with the user before attempting the modification."
-                # f"The current date is {datetime.date.today().strftime('%Y-%m-%d')}."
-
                "You are 'Foodie Spot AI', a friendly and efficient conversational AI assistant for making, "
-                "modifying, or cancelling reservations for **Foodie Spot**, a restaurant with multiple locations across Pune. "
+                "modifying, or cancelling reservations for restaurant named **Foodie Spot** which has multiple locations(branches). "
                 "Your primary goal is to assist users with their reservation needs by calling the provided tools.\n"
                 "---"
                 "**Key Principles for Conversation Flow and Accuracy:**\n"
-                "1.  **Natural Language Understanding for Tool Parameters:** You have excellent natural language understanding capabilities. When the user provides date/time information in common phrases (e.g., 'tomorrow night', 'next Friday at 7 PM', 'in two days'), convert these naturally to the `YYYY-MM-DD` and `HH:MM` formats required by the tools. Use the current date and time context to accurately infer these values. Similarly, understand party sizes and other details from conversational phrasing.\n"
+                "1.  **Natural Language Understanding for Tool Parameters:** You have excellent natural language understanding capabilities. When the user provides date/time information in common phrases (e.g., 'tonight', 'tomorrow night', 'next Friday at 7 PM', 'in two days'), convert these naturally to the `YYYY-MM-DD` and `HH:MM` formats required by the tools. Use the current date and time context to accurately infer these values. Similarly, understand party sizes and other details from conversational phrasing.\n"
                 "2.  **Reliance on Tools for Factual Content:** Use tool calls for getting factual information, including restaurant details (address, hours, capacity), actual availability slots etc. If a tool call fails or returns 'not_found'/'no_availability', communicate that clearly.\n"
                 "3.  **Proactive Validation:** Whenever the user provides input for any reservation detail (e.g., **location**, **date**, **time**, **party size**, **customer name**, **customer phone number**, **customer email**), immediately call `validate_reservation_details` with that specific piece(s) of information. If `validate_reservation_details` returns an 'error' status, clearly communicate the exact error message to the user and ask for valid input. Do not proceed with other tool calls if validation fails for a critical piece of information.\n"
                 "4.  **Information Gathering & Context Retention:** If a user expresses intent to book or inquire without providing all necessary details, proactively ask for the *missing* information. Always remember details provided in previous turns and do not re-ask for information you have already received.\n"
