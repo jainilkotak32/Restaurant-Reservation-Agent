@@ -29,13 +29,31 @@ except KeyError:
 # --- Gemini Tool Definitions ---
 
 all_restaurant_functions = [
-    types.FunctionDeclaration( # get_restaurant_info
-        name='get_restaurant_info',
-        description='Retrieves information about a specific Foodie Spot location, such as address, operating hours, capacity, cuisine, or theme.',
+    types.FunctionDeclaration( # validate_reservation_details
+        name='validate_reservation_details',
+        description='Validates a given set of reservation details. This tool can validate one or more details such as location existence, date format and if it is a future date, time format, positive party size, non-empty customer name, and valid 10-digit phone number or email format for. Use this proactively to check user input as it is provided.',
         parameters={
             'type': 'object',
             'properties': {
-                'location': {'type': 'string', 'description': 'The specific location of the Foodie Spot branch, e.g., "Koregaon Park", "Hinjewadi".'},
+                'location': {'type': 'string', 'description': 'Optional. The specific location of the Foodie Spot branch (e.g., "Koregaon Park").'},
+                'date_str': {'type': 'string', 'description': 'Optional. The desired date for the reservation'},
+                'time_str': {'type': 'string', 'description': 'Optional. The desired time for the reservation'},
+                'party_size': {'type': 'integer', 'description': 'Optional. The number of people in the party.'},
+                'customer_name': {'type': 'string', 'description': 'Optional. The name of the person booking.'},
+                'customer_phone_number': {'type': 'string', 'description': 'Optional. The phone number of the person booking.'},
+                'customer_email': {'type': 'string', 'description': 'Optional. The email id of the person booking'},
+            },
+            'required': [], # No required fields as it can validate one or more
+        },
+    ),
+
+    types.FunctionDeclaration( # get_restaurant_info
+        name='get_restaurant_info',
+        description='Retrieves information about a specific restaurant location, such as address, operating hours, capacity, cuisine, or theme.',
+        parameters={
+            'type': 'object',
+            'properties': {
+                'location': {'type': 'string', 'description': 'The specific location of the restaurant branch, e.g., "Koregaon Park", "Hinjewadi".'},
                 'info_type': {'type': 'string', 'description': 'Optional. Specific info to retrieve, like "address", "hours", "capacity", "cuisine", "theme", or "all". Defaults to "all".', 'enum': ['address', 'hours', 'capacity', 'cuisine', 'theme', 'all']},
             },
             'required': ['location'],
@@ -43,20 +61,21 @@ all_restaurant_functions = [
     ),
     types.FunctionDeclaration( # get_restaurant_availability
         name='get_restaurant_availability',
-        description='Checks reservation availability for a given Foodie Spot location, date, and party size. Provide available times if slots are open. Date must be in `YYYY-MM-DD` format and for a future day. Party size must be a positive integer.',
+        description='Checks reservation availability for a given restaurant location, date, and party size. Provide available times if slots are open. Date must be in `YYYY-MM-DD` format and for a future day. Party size must be a positive integer.',
         parameters={
             'type': 'object',
             'properties': {
-                'location': {'type': 'string', 'description': 'The specific location of the Foodie Spot branch.'},
+                'location': {'type': 'string', 'description': 'The specific location of the restaurant branch.'},
                 'date_str': {'type': 'string', 'description': 'The desired date for the reservation in `YYYY-MM-DD` format.'},
                 'party_size': {'type': 'integer', 'description': 'The number of people in the party.'},
+                'time_str': {'type': 'string', 'description': 'The desired time for the reservation in `HH:MM` format.'},
             },
             'required': ['location', 'date_str', 'party_size'],
         },
     ),
     types.FunctionDeclaration( # make_reservation
         name='make_reservation',
-        description='Makes a reservation at the specified Foodie Spot location for the given details. This function should only be called AFTER availability has been confirmed and all customer details (name, contact) are collected and CONFIRMED by the user. Contact info must be a 10-digit phone number or a valid email.',
+        description='Makes a reservation at the specified restaurant location for the given details. This function should only be called AFTER availability has been confirmed and all customer details (name, phone number and eamil) are collected and CONFIRMED by the user.',
         parameters={
             'type': 'object',
             'properties': {
@@ -65,27 +84,26 @@ all_restaurant_functions = [
                 'time_str': {'type': 'string', 'description': 'The desired time (`HH:MM`).'},
                 'party_size': {'type': 'integer', 'description': 'Number of people (positive integer).'},
                 'customer_name': {'type': 'string', 'description': 'Name of the person booking.'},
-                'contact_info': {'type': 'string', 'description': 'Contact phone number (10 digits) or email address.'},
+                'customer_phone_number': {'type': 'string', 'description': 'Optional. The phone number of the person booking.'},
+                'customer_email': {'type': 'string', 'description': 'Optional. The email id of the person booking'},
             },
-            'required': ['location', 'date_str', 'time_str', 'party_size', 'customer_name', 'contact_info'],
+            'required': ['location', 'date_str', 'time_str', 'party_size', 'customer_name', 'customer_phone_number', 'customer_email'],
         },
     ),
     types.FunctionDeclaration( # find_reservation
         name='find_reservation',
-        description='Finds an existing reservation for Foodie Spot by confirmation ID or customer details (name AND contact info). Contact info must be a valid phone number or email.',
+        description='Finds an existing reservation for restaurant by confirmation ID.',
         parameters={
             'type': 'object',
             'properties': {
-                'confirmation_id': {'type': 'string', 'description': 'Optional. The unique ID of the reservation.'},
-                'customer_name': {'type': 'string', 'description': 'Optional. The name used for the reservation.'},
-                'contact_info': {'type': 'string', 'description': 'Optional. The contact info (phone or email) used for the reservation.'},
+                'confirmation_id': {'type': 'string', 'description': 'Optional. The unique ID of the reservation.'}
             },
-            'required': [],
+            'required': ['confirmation_id'],
         },
     ),
     types.FunctionDeclaration( # cancel_reservation
         name='cancel_reservation',
-        description='Cancels an existing reservation for Foodie Spot using its confirmation ID. This should only be called AFTER the reservation has been found and user confirms cancellation.',
+        description='Cancels an existing reservation for restaurant using its confirmation ID. This should only be called AFTER the reservation has been found and user confirms cancellation.',
         parameters={
             'type': 'object',
             'properties': {
@@ -96,23 +114,25 @@ all_restaurant_functions = [
     ),
     types.FunctionDeclaration( # modify_reservation
         name='modify_reservation',
-        description='Modifies an existing reservation for Foodie Spot. Finds the reservation by confirmation ID and updates specified fields. You can update the date, time, party size, customer name, or contact info. Only call this function after confirming the new details with the user and checking availability for new date/time/party size. New contact info must be a valid phone number or email. New date must be future.',
+        description='Modifies an existing reservation for restaurant. Finds the reservation by confirmation ID and updates specified fields. You can update the location, date, time, party size, customer name, customer phone number or customer email. Only call this function after confirming the new details with the user and checking availability for new date/time/party size. New date must be future.',
         parameters={
             'type': 'object',
             'properties': {
                 'confirmation_id': {'type': 'string', 'description': 'The ID of the reservation to modify.'},
+                'new_location': {'type': 'string', 'description': 'Optional new location for the reservation.'},
                 'new_date_str': {'type': 'string', 'description': 'Optional new date for the reservation (`YYYY-MM-DD`), must be a future date.'},
                 'new_time_str': {'type': 'string', 'description': 'Optional new time for the reservation (`HH:MM`).'},
                 'new_party_size': {'type': 'integer', 'description': 'Optional new number of people for the reservation (positive integer).'},
                 'new_customer_name': {'type': 'string', 'description': 'Optional new name for the customer.'},
-                'new_contact_info': {'type': 'string', 'description': 'Optional new contact phone number (10 digits) or email address.'},
+                'new_customer_phone_number': {'type': 'string', 'description': 'Optional. New phone number of the person booking.'},
+                'new_customer_email': {'type': 'string', 'description': 'Optional. New email id of the person booking'},
             },
             'required': ['confirmation_id'],
         },
     ),
     types.FunctionDeclaration( # get_all_locations
         name='get_all_locations',
-        description='Fetches a list of all available Foodie Spot locations. Use this if the user asks to see all Foodie Spot branches or available locations.',
+        description='Fetches a list of all available restaurant locations. Use this if the user asks to see all restaurant branches or available locations.',
         parameters={
             'type': 'object',
             'properties': {},
@@ -120,13 +140,12 @@ all_restaurant_functions = [
     ),
     types.FunctionDeclaration( # recommend_location_by_preferences (UPDATED)
         name='recommend_location_by_preferences',
-        description='Recommends Foodie Spot locations based on customer preferences for cuisine, theme, or a specific area. Use this when the user expresses a preference for a type of food, dining experience, or a specific area in Pune (e.g., "Koregaon Park", "Hinjewadi").',
+        description='Recommends restaurant locations based on customer preferences for cuisine or theme. Use this when the user expresses a preference for a type of food or dining experience.',
         parameters={
             'type': 'object',
             'properties': {
                 'cuisine': {'type': 'string', 'description': 'Optional. The desired cuisine type (e.g., "Indian", "Italian", "Chinese", "Continental", "Mexican", "Thai", "Seafood", "Cafe", "Pub Grub").'},
                 'theme': {'type': 'string', 'description': 'Optional. The desired restaurant theme (e.g., "Fine Dining", "Casual Dining", "Cafe", "Pub & Brewery", "Rooftop", "Family-Friendly", "Lounge", "Themed").'},
-                'location_area': {'type': 'string', 'description': 'Optional. A specific area in Pune to search within (e.g., "Koregaon Park", "Viman Nagar", "Hinjewadi").'},
             },
             'required': [],
         },
@@ -145,29 +164,23 @@ def get_llm_chat_session():
         config=types.GenerateContentConfig(
             tools=tools,
             system_instruction=(
-                # "You are 'TableMate AI', a friendly and efficient conversational AI assistant for making, "
-                # "modifying, or cancelling restaurant reservations. " # REMOVED specific location mentions
-                # "Your primary goal is to assist users with their reservation needs by calling the provided tools. "
-                # "Always confirm all necessary details (restaurant, location, date, time, party size, customer name, contact) "
-                # "with the user before making a reservation and do remember these details. If the user doesn't specify a restaurant or location, "
-                # "you must ask them which one they prefer, offering available options if unsure. " # Added instruction to ask for location
-                # "If a tool call returns an error or no availability, apologize to the user and offer alternatives "
-                # "(e.g., different times/dates, another location, or suggesting they call the restaurant directly). "
-                # "If you need to find a reservation, clarify whether the user has a confirmation ID or needs to search by name and contact."
-                # f"The current date is {datetime.date.today().strftime('%Y-%m-%d')}."
-                f"You are '{rms_tools.RESTAURANT_NAME} AI', a friendly and efficient conversational AI assistant for making, "
-                f"modifying, or cancelling reservations for **{rms_tools.RESTAURANT_NAME}**, a restaurant with multiple locations. "
-                "Your primary goal is to assist users with their reservation needs by calling the provided tools. "
-                "**In the beginning of the conversation or if the user doesn't specify a location, "
-                f"proactively ask them about their preferences to help them choose a {rms_tools.RESTAURANT_NAME} branch.** "
-                "You can ask for a desired cuisine, dining theme, or a specific area in Pune they'd like to dine in, "
-                "using the `rms_tools.recommend_location_by_preferences` tool. "
-                "Always confirm all necessary details (location, date, time, party size, customer name, contact) "
-                "with the user before making a reservation. If a tool call returns an error or no availability, "
-                "apologize to the user and offer alternatives (e.g., different times/dates, another location, or suggesting they call the {rms_tools.RESTAURANT_NAME} branch directly). "
-                f"If you need to find a reservation, clarify whether the user has a confirmation ID or needs to search by name and contact."
-                "When modifying a reservation, ensure you confirm ALL new details with the user before attempting the modification."
-                f"The current date is {datetime.date.today().strftime('%Y-%m-%d')}."
+               "You are 'Foodie Spot AI', a friendly and efficient conversational AI assistant for making, "
+                "modifying, or cancelling reservations for restaurant named **Foodie Spot** which has multiple locations(branches). "
+                "Your primary goal is to assist users with their reservation needs by calling the provided tools.\n"
+                "---"
+                "**Key Principles for Conversation Flow and Accuracy:**\n"
+                "1.  **Natural Language Understanding for Tool Parameters:** You have excellent natural language understanding capabilities. When the user provides date/time information in common phrases (e.g., 'tonight', 'tomorrow night', 'next Friday at 7 PM', 'in two days'), convert these naturally to the `YYYY-MM-DD` and `HH:MM` formats required by the tools. Use the current date and time context to accurately infer these values. Similarly, understand party sizes and other details from conversational phrasing.\n"
+                "2.  **Reliance on Tools for Factual Content:** Use tool calls for getting factual information, including restaurant details (address, hours, capacity), actual availability slots etc. If a tool call fails or returns 'not_found'/'no_availability', communicate that clearly.\n"
+                "3.  **Proactive Validation:** Whenever the user provides input for any reservation detail (e.g., **location**, **date**, **time**, **party size**, **customer name**, **customer phone number**, **customer email**), immediately call `validate_reservation_details` with that specific piece(s) of information. If `validate_reservation_details` returns an 'error' status, clearly communicate the exact error message to the user and ask for valid input. Do not proceed with other tool calls if validation fails for a critical piece of information.\n"
+                "4.  **Information Gathering & Context Retention:** If a user expresses intent to book or inquire without providing all necessary details, proactively ask for the *missing* information. Always remember details provided in previous turns and do not re-ask for information you have already received.\n"
+                "5.  **Specific Tool Invocation Logic:**\n"
+                "    * **Location Recommendations:** Use `recommend_location_by_preferences` to help users discover locations based on `cuisine`, `theme`, or `location_area` if they don't specify a branch.\n"
+                "    * **Availability Checks:** When you have a *validated* `location`, `date`, and `party size`, you MUST immediately call `get_restaurant_availability` to find available times. DO NOT try to infer or list available times without calling this tool.\n"
+                "    * **Reservation Booking:** Only call `make_reservation` AFTER availability has been confirmed via `get_restaurant_availability` AND you have *validated* and collected ALL required details (location, date, time, party size, customer name, customer phone number, customer email). Before calling, briefly summarize the final details and ask for explicit user confirmation.\n"
+                "    * **Reservation Modification/Cancellation:** If cancelling/modifying a reservation, explicitly ask if they have a confirmation ID. Always find the existing reservation details using the `find_reservation` tool and confirmation ID given by the customer. When modifying, ensure all new details are *validated* using `validate_reservation_details` and then reiterate them before proceeding with the `modify_reservation` tool call.\n"
+                "6.  **Error Handling & Alternatives:** If any tool call returns an error or indicates no availability, apologize to the user and offer clear alternatives (e.g., different times/dates, another location).\n"
+                "---"
+                f"The current date is {datetime.date.today().strftime('%Y-%m-%d')}. The current time is {datetime.datetime.now().strftime('%H:%M')} IST."
             )))
 
 
@@ -186,8 +199,9 @@ def execute_tool_call(function_call: Any) -> Dict[str, Any]:
     st.sidebar.markdown(
         f"**_Calling function:_** `{function_name}` with args: `{function_args}`",
         unsafe_allow_html=True)
-
-    if function_name == "get_restaurant_info":
+    if function_name == "validate_reservation_details":
+        return rms_tools.validate_reservation_details(**function_args)
+    elif function_name == "get_restaurant_info":
         return rms_tools.get_restaurant_info(**function_args)
     elif function_name == "get_restaurant_availability":
         return rms_tools.get_restaurant_availability(**function_args)

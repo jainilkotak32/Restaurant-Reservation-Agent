@@ -125,21 +125,11 @@ def generate_dummy_restaurant_data() -> Dict[str, Any]:
 
     # --- Helper Functions (internal to generation) ---
     def _get_random_operating_hours():
-        days_open_count = random.randint(5, 7)
-        if days_open_count == 7:
-            days = "Mon-Sun"
-        elif days_open_count == 6:
-            closed_day = random.choice(
-                ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"])
-            days = f"Mon-Sun (Closed {closed_day})"
-        else:
-            days = "Mon-Fri" if random.random() > 0.5 else "Tue-Sat"
-
         open_hour = random.choice([11, 12, 13, 17, 18])
         close_hour = random.choice([22, 23])
         open_time = datetime.time(open_hour, 0).strftime("%H:%M")
         close_time = datetime.time(close_hour, 0).strftime("%H:%M")
-        return f"{days} {open_time} - {close_time}"
+        return f"{open_time} - {close_time}"
 
     def _generate_reservable_slots():
         slots = []
