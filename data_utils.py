@@ -4,27 +4,27 @@ import re
 from typing import Dict, Any
 
 import datetime
-import uuid
 import random
+import uuid
 
-def _generate_confirmation_id() -> str:
+def generate_confirmation_id() -> str:
     """Generates a unique, short confirmation ID."""
     return str(uuid.uuid4())[:8].upper()
 
 
-def _is_valid_phone(phone_number: str) -> bool:
+def is_valid_phone(phone_number: str) -> bool:
     """Basic validation for Indian phone numbers (10 digits)."""
     return bool(re.fullmatch(r'^\d{10}$', phone_number))
 
 
-def _is_valid_email(email: str) -> bool:
+def is_valid_email(email: str) -> bool:
     """Basic validation for email format."""
     return bool(
         re.fullmatch(r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$',
                      email))
 
 
-def _is_valid_date_format(date_str: str) -> bool:
+def is_valid_date_format(date_str: str) -> bool:
     """Checks if date string is in YYYY-MM-DD format and is a valid date."""
     try:
         datetime.datetime.strptime(date_str, "%Y-%m-%d").date()
@@ -33,15 +33,15 @@ def _is_valid_date_format(date_str: str) -> bool:
         return False
 
 
-def _is_future_date(date_str: str) -> bool:
+def is_future_date(date_str: str) -> bool:
     """Checks if date string is a future date (today or later)."""
-    if not _is_valid_date_format(date_str):
+    if not is_valid_date_format(date_str):
         return False
     return datetime.datetime.strptime(
         date_str, "%Y-%m-%d").date() >= datetime.date.today()
 
 
-def _is_valid_time_format(time_str: str) -> bool:
+def is_valid_time_format(time_str: str) -> bool:
     """Checks if time string is in HH:MM format."""
     try:
         datetime.datetime.strptime(time_str, "%H:%M").time()
@@ -162,7 +162,7 @@ def generate_dummy_restaurant_data() -> Dict[str, Any]:
                 "reservations": {}  # Date -> [list of reservation dicts]
             }
 
-        # --- Add Dummy Reservations ---
+        # Add Dummy Reservations
         num_reservations_to_add = random.randint(0, 3)
         for _ in range(num_reservations_to_add):
             days_offset = random.randint(0, 7)
@@ -186,7 +186,7 @@ def generate_dummy_restaurant_data() -> Dict[str, Any]:
                 continue  # Skip this reservation if it exceeds capacity
 
             customer = random.choice(customer_details)
-            reservation_id = _generate_confirmation_id()
+            reservation_id = generate_confirmation_id()
 
             if reservation_date not in RESTAURANT_DATA[location_name][
                     "reservations"]:
