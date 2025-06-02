@@ -106,10 +106,10 @@ Before you begin, ensure you have the following installed:
     You can set it as an environment variable before running the app:
 
     ```bash
-    export GOOGLE_API_KEY="your_api_key_here"
+    export GEMINI_API_KEY="your_api_key_here"
     ```
 
-    (On Windows, use `set GOOGLE_API_KEY="your_api_key_here"`)
+    (On Windows, use `set GEMINI_API_KEY="your_api_key_here"`)
 
 ### Running the Application
 
