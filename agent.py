@@ -1,4 +1,4 @@
-"""Restaurant Reservation Agent."""
+"""Tools for Restaurant Reservation Agent."""
 
 import datetime
 import os
