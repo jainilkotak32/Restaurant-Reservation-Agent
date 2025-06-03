@@ -3,9 +3,11 @@
 ## Table of Contents
 
   * [About Foodie Spot AI](#about-foodie-spot-ai)
+  * [Use Case and Business Strategy](#use-case-and-business-strategy)
   * [Features](#features)
   * [How It Works](#how-it-works)
   * [Tools Used](#tools-used)
+  * [Prompt Engineering Strategy](#prompt-engineering-strategy)
   * [Getting Started](#getting-started)
       * [Prerequisites](#prerequisites)
       * [Installation](#installation)
@@ -19,6 +21,13 @@
 ## About Foodie Spot AI
 
 Welcome to **Foodie Spot AI**\! This is a smart, conversational AI assistant designed to streamline the restaurant reservation process for "Foodie Spot" – a fictional chain of restaurants across Pune, India. Built with Google's Gemini-1.5-Flash-8b model and Streamlit, this agent allows users to interact naturally to book, modify, find, and cancel reservations, as well as get information about restaurant locations and recommendations.
+
+-----
+
+## Use Case and Business Strategy
+Checkout the use case and business strategy for this Conversational AI Restaurant Reservation Agent(Foodie Spot AI) in the doc linked below:
+
+* [Foodie Spot AI: Usecase and Business Strategy](https://docs.google.com/document/d/1z2apVkpy_JqUq_4l4VRVcOLv2yaYBFEjOVdfxoZXjVM/edit?usp=sharing)
 
 -----
 
@@ -66,6 +75,40 @@ The AI agent has access to the following custom tools to manage reservations and
 | `update_reservation_details`    | Adds or modifies reservation parameters in the internal session context.  |
 | `get_current_reservation_details` | Retrieves all currently known reservation details from the session context.  |
 | `reset_reservation_details`     | Clears all stored reservation details from the session context, typically after a reservation is completed or a new one is started.       |
+
+-----
+
+## Prompt Engineering Strategy
+My engineering strategy focuses on these key principles:
+
+1.  **Clear Persona & Goal Definition:**
+
+      * The prompt explicitly defines the LLM's role as a "highly precise, friendly, and efficient AI assistant for **Foodie Spot** restaurants in Pune."
+      * Its **ONLY purpose** is stated upfront: to manage reservations by meticulously using tools. This narrow focus helps prevent the LLM from hallucinating or going off-topic.
+
+2.  **Prioritized & Explicit Tool Usage:**
+
+      * **Immediate Context Management**: The prompt dictates that `get_current_reservation_details`, `validate_reservation_details`, and `update_reservation_details` *must* be called on every user turn if it involves or might involve a reservation. This ensures the LLM's "memory" is always up-to-date and consistent, tackling the common LLM challenge of maintaining conversational state. The sequential steps provide a mini-algorithm for the LLM to follow before generating a human-readable response.
+      * **`immediately` Keyword**: Used strategically to enforce the rapid execution of crucial tool calls (e.g., after validating details, immediately update context).
+
+3.  **Using to Tools for Facts:**
+
+      * The directive "Use tool calls for getting factual information" prevents the LLM from inventing information like available times or restaurant addresses, ensuring all factual responses are grounded in tool outputs.
+
+4.  **Efficient Information Gathering:**
+
+      * The prompt encourages the LLM to ask *only* for the remaining missing details needed to complete the user's request by cross-referencing `get_current_reservation_details`. This minimizes redundant questions, improving user experience.
+
+5.  **Structured Conversation Flow & Tooling Logic:**
+
+      * Specific scenarios (Initial Discovery, New Reservation, Finding, Modifying, Cancelling) are detailed with clear instructions on which tools to prioritize and when (e.g., check availability *before* proposing final booking).
+      * The prompt emphasizes confirming details with the user before committing to actions like `make_reservation`, acting as a critical human-in-the-loop validation step.
+
+6.  **Contextual Awareness (Date/Time):**
+
+      * Providing "Today's Date" and "Current Time" allows the LLM to correctly interpret relative time expressions like "tomorrow" or "tonight," enhancing its natural language understanding.
+
+This multi-faceted approach to prompt engineering ensures the Foodie Spot AI is not just conversational, but also highly functional, reliable, and user-friendly in managing restaurant reservations.
 
 -----
 
