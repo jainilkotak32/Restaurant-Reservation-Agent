@@ -26,7 +26,7 @@ A Streamlit-based web app is included to provide a conversational interface for 
 
 ## Tools Used
 
-The AI agent has access to the following custom tools to manage reservations and retrieve restaurant information:
+The agent has access to the following custom tools to manage reservations and retrieve restaurant information:
 
 | Tool Name                       | Tool Purpose                                                                                                                              |
 | :------------------------------ | :---------------------------------------------------------------------------------------------------------------------------------------- |
@@ -46,7 +46,7 @@ The AI agent has access to the following custom tools to manage reservations and
 -----
 
 ## Prompt Engineering Strategy
-My engineering strategy focuses on these key principles:
+My prompt engineering strategy focuses on these key principles:
 
 1.  **Clear Persona & Goal Definition:**
 
@@ -58,7 +58,7 @@ My engineering strategy focuses on these key principles:
       * **Immediate Context Management**: The prompt dictates that `get_current_reservation_details`, `validate_reservation_details`, and `update_reservation_details` *must* be called on every user turn if it involves or might involve a reservation. This ensures the LLM's "memory" is always up-to-date and consistent, tackling the common LLM challenge of maintaining conversational state. The sequential steps provide a mini-algorithm for the LLM to follow before generating a human-readable response.
       * **`immediately` Keyword**: Used strategically to enforce the rapid execution of crucial tool calls (e.g., after validating details, immediately update context).
 
-3.  **Using to Tools for Facts:**
+3.  **Using Tools for Facts:**
 
       * The directive "Use tool calls for getting factual information" prevents the LLM from inventing information like available times or restaurant addresses, ensuring all factual responses are grounded in tool outputs.
 
@@ -74,8 +74,6 @@ My engineering strategy focuses on these key principles:
 6.  **Contextual Awareness (Date/Time):**
 
       * Providing "Today's Date" and "Current Time" allows the LLM to correctly interpret relative time expressions like "tomorrow" or "tonight," enhancing its natural language understanding.
-
-This multi-faceted approach to prompt engineering ensures the Foodie Spot AI is not just conversational, but also highly functional, reliable, and user-friendly in managing restaurant reservations.
 
 -----
 
