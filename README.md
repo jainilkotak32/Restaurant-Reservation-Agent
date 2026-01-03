@@ -1,11 +1,8 @@
-# 🍽️ Foodie Spot AI: Your Conversational Restaurant Reservation Agent
+# Restaurant-Reservation-Agent
 
 ## Table of Contents
 
-  * [About Foodie Spot AI](#about-foodie-spot-ai)
-  * [Use Case and Business Strategy](#use-case-and-business-strategy)
-  * [Features](#features)
-  * [How It Works](#how-it-works)
+  * [About](#about)
   * [Tools Used](#tools-used)
   * [Prompt Engineering Strategy](#prompt-engineering-strategy)
   * [Getting Started](#getting-started)
@@ -18,42 +15,12 @@
 
 -----
 
-## About Foodie Spot AI
+## About
+This project is a from-scratch LLM-powered restaurant reservation agent built for a fictional multi-outlet restaurant chain "Foodie Spot" operating across the city of Pune, India. The system is intentionally developed without using agent frameworks such as LangChain or Google ADK, with all tool calling, orchestration, and control flow implemented manually on top of a lightweight model(Gemini-1.5-Flash-8b model).
 
-Welcome to **Foodie Spot AI**\! This is a smart, conversational AI assistant designed to streamline the restaurant reservation process for "Foodie Spot" – a fictional chain of restaurants across Pune, India. Built with Google's Gemini-1.5-Flash-8b model and Streamlit, this agent allows users to interact naturally to book, modify, find, and cancel reservations, as well as get information about restaurant locations and recommendations.
+It supports end-to-end workflows including finding, booking, modifying, and cancelling reservations, along with outlet discovery and recommendations based on cuisine or theme preferences. The system includes multi-turn context management, user input validation, and handling of ambiguous or incomplete user requests to ensure reliable and predictable behavior.
 
------
-
-## Use Case and Business Strategy
-Checkout the use case and business strategy for this Conversational AI Restaurant Reservation Agent(Foodie Spot AI) in the doc linked below:
-
-* [Foodie Spot AI: Usecase and Business Strategy](https://docs.google.com/document/d/1z2apVkpy_JqUq_4l4VRVcOLv2yaYBFEjOVdfxoZXjVM/edit?usp=sharing)
-
------
-
-## Features
-
-  * **Book Reservations:** Easily make new reservations by providing details like location, date, time, party size, customer name, email and phone number.
-  * **Find Reservations:** Locate existing reservations using a confirmation ID.
-  * **Modify Reservations:** Update details of an existing reservation (date, time, party size, name, contact details).
-  * **Cancel Reservations:** Cancel unwanted reservations with a confirmation ID.
-  * **Restaurant Information:** Get details about specific Foodie Spot locations (address, hours, capacity, cuisine, theme).
-  * **Location Recommendations:** Discover Foodie Spot branches based on preferred cuisine or theme.
-  * **Intelligent Context Management:** The AI remembers previously provided reservation details within the same conversation, avoiding repetitive questions.
-  * **Input Validation:** Proactively validates user input for dates, times, party sizes, and contact information.
-
------
-
-## How It Works
-
-The **Foodie Spot AI** operates by combining a powerful Large Language Model (LLM) with a set of well-defined tools (functions) that interact with a simulated Restaurant Management System (RMS).
-
-1.  **User Input:** You type your request into the Streamlit chat interface.
-2.  **LLM Processing:** The LLM receives your query. It's guided by a detailed `system_instruction` prompt that tells it how to behave and *when* to use its tools.
-3.  **Tool Selection:** Based on your query and its internal guidelines, the LLM decides which tool (or sequence of tools) to call to fulfill your request.
-4.  **Context Management:** Crucially, the agent utilizes dedicated tools (`get_current_reservation_details`, `update_reservation_details`, `reset_reservation_details`) to store and retrieve reservation parameters. This means it remembers the details you've provided across turns.
-5.  **Tool Execution:** The selected tool's corresponding Python function (from `rms_tools.py`) is executed with the parameters determined by the LLM.
-6.  **Response Generation:** The output from the tool (e.g., available times, a confirmation ID, an error message) is fed back to the LLM. The LLM then generates a natural language response for you, using the tool's output as factual basis.
+A Streamlit-based web app is included to provide a conversational interface for interacting with the agent and evaluating its behavior in real time. The project demonstrates a framework-free, first-principles approach to building agentic LLM systems with a working user-facing application.
 
 -----
 
